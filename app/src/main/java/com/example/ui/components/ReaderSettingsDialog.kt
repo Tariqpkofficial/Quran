@@ -2,6 +2,7 @@ package com.example.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,14 +13,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.Card
@@ -32,10 +36,16 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,6 +54,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -61,6 +72,8 @@ fun ReaderSettingsDialog(
 ) {
     val editions: List<TranslationEdition> = HadithData.translationEditions
     val reciters: List<ReciterInfo> = HadithData.reciters
+    var showCountryPicker by remember { mutableStateOf(false) }
+    var showReciterPicker by remember { mutableStateOf(false) }
 
     val fontScripts = listOf(
         "Amiri Classical Font",
@@ -426,86 +439,114 @@ fun ReaderSettingsDialog(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // TRANSLATION EDITION LANGUAGE CHIPS
+                // COUNTRY TRANSLATION EDITION PICKER CARD
+                val currentEdition = editions.find { it.id == settings.translationEditionId }
                 Text(
-                    text = "Translation Language & Edition",
+                    text = "Country Translation (${editions.size} Languages)",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(6.dp))
-                Row(
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        .minimumInteractiveComponentSize()
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable { showCountryPicker = true }
+                        .testTag("reader_settings_translation_card")
                 ) {
-                    editions.forEach { edition ->
-                        val isSelected = settings.translationEditionId == edition.id
-                        FilterChip(
-                            selected = isSelected,
-                            onClick = {
-                                onUpdateSettings {
-                                    copy(
-                                        translationEditionId = edition.id,
-                                        translationName = "${edition.language} (${edition.name})"
-                                    )
-                                }
-                            },
-                            label = {
-                                Text(
-                                    text = "${edition.language}: ${edition.name}",
-                                    style = MaterialTheme.typography.labelSmall
-                                )
-                            },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary
-                            ),
-                            shape = RoundedCornerShape(10.dp)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Public,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = currentEdition?.let { "${it.language} (${it.countryOrRegion})" } ?: settings.translationName,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = currentEdition?.let { "${it.name} • Tap to browse ${editions.size} countries" } ?: "Tap to choose language",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.Filled.ChevronRight,
+                            contentDescription = "Choose country translation",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // PREFERRED AUDIO RECITER
+                // FAMOUS QARI & HAFIZ AUDIO RECITER PICKER CARD
+                val currentReciter = reciters.find { it.id == settings.reciterId }
                 Text(
-                    text = "Preferred Audio Reciter (Qari)",
+                    text = "Famous Qari & Hafiz Voice (${reciters.size} Voices)",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(6.dp))
-                Row(
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        .minimumInteractiveComponentSize()
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable { showReciterPicker = true }
+                        .testTag("reader_settings_reciter_card")
                 ) {
-                    reciters.forEach { reciter ->
-                        val isSelected = settings.reciterId == reciter.id
-                        FilterChip(
-                            selected = isSelected,
-                            onClick = {
-                                onUpdateSettings {
-                                    copy(
-                                        reciterId = reciter.id,
-                                        reciterName = reciter.name
-                                    )
-                                }
-                            },
-                            label = {
-                                Text(
-                                    text = "${reciter.name} (${reciter.style})",
-                                    style = MaterialTheme.typography.labelSmall
-                                )
-                            },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary
-                            ),
-                            shape = RoundedCornerShape(10.dp)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.RecordVoiceOver,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = currentReciter?.name ?: settings.reciterName,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = currentReciter?.let { "${it.badge} • ${it.country} • ${it.style}" } ?: "Tap to choose Qari / Hafiz",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.Filled.ChevronRight,
+                            contentDescription = "Choose Qari voice",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -778,5 +819,37 @@ fun ReaderSettingsDialog(
                 }
             }
         }
+    }
+
+    if (showCountryPicker) {
+        TranslationCountryPickerDialog(
+            editions = editions,
+            selectedEditionId = settings.translationEditionId,
+            onSelectEdition = { edition ->
+                onUpdateSettings {
+                    copy(
+                        translationEditionId = edition.id,
+                        translationName = "${edition.language} (${edition.name})"
+                    )
+                }
+            },
+            onDismiss = { showCountryPicker = false }
+        )
+    }
+
+    if (showReciterPicker) {
+        ReciterPickerDialog(
+            reciters = reciters,
+            selectedReciterId = settings.reciterId,
+            onSelectReciter = { reciter ->
+                onUpdateSettings {
+                    copy(
+                        reciterId = reciter.id,
+                        reciterName = reciter.name
+                    )
+                }
+            },
+            onDismiss = { showReciterPicker = false }
+        )
     }
 }

@@ -26,19 +26,31 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.AutoStories
+import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Feedback
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.SupportAgent
+import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -55,6 +67,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -92,9 +108,12 @@ fun QuickManageSheet(
     onDownloadFullQuran: ((Int) -> Unit) -> Unit,
     onClearCache: (() -> Unit) -> Unit,
     onNavigate: (ScreenDestination) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onApplyPreset: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
+    var showCountryPicker by remember { mutableStateOf(false) }
+    var showReciterPicker by remember { mutableStateOf(false) }
 
     val themeModes = listOf(
         "System Default",
@@ -110,6 +129,12 @@ fun QuickManageSheet(
         "Natural Earth" to EarthPrimaryLight,
         "Ruby Crimson" to RubyPrimaryLight
     )
+    val presets = listOf(
+        "Easy Large Print" to "Big text, clear spacing, easy eyes",
+        "Study & Tafsir" to "Arabic + meaning + phonetic",
+        "Pure Mushaf" to "Continuous classic book view",
+        "Night Comfort" to "Warm cream & gentle brightness"
+    )
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -119,7 +144,7 @@ fun QuickManageSheet(
             modifier = Modifier
                 .fillMaxWidth(0.94f)
                 .widthIn(max = 580.dp)
-                .heightIn(max = 680.dp)
+                .heightIn(max = 700.dp)
                 .testTag("quick_manage_dialog"),
             shape = RoundedCornerShape(26.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -155,13 +180,13 @@ fun QuickManageSheet(
                         Spacer(modifier = Modifier.width(10.dp))
                         Column {
                             Text(
-                                text = "Quick Manage Hub",
+                                text = "Easy Control Center",
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "Instant reading, audio, theme & offline controls",
+                                text = "1-tap presets, countries, Qari voices & all tools",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -173,7 +198,7 @@ fun QuickManageSheet(
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Close,
-                            contentDescription = "Close Quick Manage",
+                            contentDescription = "Close Easy Control Center",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -181,7 +206,146 @@ fun QuickManageSheet(
 
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
-                // 1. Theme & Accent Colors
+                // 0. 1-Tap Easy Experience Presets
+                Text(
+                    text = "1-Tap Reading Modes (Easiest Setup)",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    presets.forEach { (title, desc) ->
+                        Surface(
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable {
+                                    onApplyPreset(title)
+                                    Toast.makeText(context, "$title mode applied", Toast.LENGTH_SHORT).show()
+                                }
+                                .testTag("preset_${title.lowercase().replace(" ", "_")}"),
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                        ) {
+                            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
+                                Text(
+                                    text = title,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = desc,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+
+                // 1. Country Translation & Famous Qari/Hafiz Cards
+                Text(
+                    text = "Language & Reciter (Worldwide)",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable { showCountryPicker = true }
+                        .testTag("quick_pick_country_translation"),
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Public,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Country & Translation (${HadithData.translationEditions.size})",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = readerSettings.translationName,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.Filled.ChevronRight,
+                            contentDescription = "Choose Language",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable { showReciterPicker = true }
+                        .testTag("quick_pick_reciter"),
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.RecordVoiceOver,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Qari & Hafiz Voice (${HadithData.reciters.size} Voices)",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = readerSettings.reciterName,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.Filled.ChevronRight,
+                            contentDescription = "Choose Qari",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+
+                // 2. Theme & Accent Colors
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Filled.Palette,
@@ -191,7 +355,7 @@ fun QuickManageSheet(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "Theme & Accent",
+                        text = "Theme & Accent Color",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
@@ -254,7 +418,7 @@ fun QuickManageSheet(
 
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
 
-                // 2. Reading Font Size & Quick View Toggles
+                // 3. Reading Font Size & Quick View Toggles
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Filled.FormatSize,
@@ -334,67 +498,16 @@ fun QuickManageSheet(
                         onClick = { onUpdateReaderSettings { copy(showTransliteration = !showTransliteration) } },
                         label = { Text("Transliteration") }
                     )
-                }
-
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-
-                // 3. Reciter & Translation Quick Picker
-                Text(
-                    text = "Reciter (Qari)",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    HadithData.reciters.forEach { reciter ->
-                        FilterChip(
-                            selected = readerSettings.reciterId == reciter.id,
-                            onClick = {
-                                onUpdateReaderSettings {
-                                    copy(reciterId = reciter.id, reciterName = reciter.name)
-                                }
-                            },
-                            label = { Text(reciter.name, style = MaterialTheme.typography.labelSmall) }
-                        )
-                    }
-                }
-
-                Text(
-                    text = "Translation Edition",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    HadithData.translationEditions.forEach { edition ->
-                        FilterChip(
-                            selected = readerSettings.translationEditionId == edition.id,
-                            onClick = {
-                                onUpdateReaderSettings {
-                                    copy(
-                                        translationEditionId = edition.id,
-                                        translationName = "${edition.language} (${edition.name})"
-                                    )
-                                }
-                            },
-                            label = {
-                                Text(
-                                    "${edition.language}: ${edition.name}",
-                                    style = MaterialTheme.typography.labelSmall
-                                )
-                            }
-                        )
-                    }
+                    FilterChip(
+                        selected = readerSettings.autoPlayNextSurah,
+                        onClick = { onUpdateReaderSettings { copy(autoPlayNextSurah = !autoPlayNextSurah) } },
+                        label = { Text("Auto-Next Surah") }
+                    )
+                    FilterChip(
+                        selected = readerSettings.keepScreenOn,
+                        onClick = { onUpdateReaderSettings { copy(keepScreenOn = !keepScreenOn) } },
+                        label = { Text("Keep Screen On") }
+                    )
                 }
 
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
@@ -415,7 +528,7 @@ fun QuickManageSheet(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Offline Storage",
+                                text = "Offline Quran Download",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )
@@ -512,22 +625,31 @@ fun QuickManageSheet(
                     }
                 }
 
-                // 5. 1-Tap Tool Shortcuts
+                // 5. Complete Easy App Directory (All Tools & Pages in 1 Tap)
                 Text(
-                    text = "Quick Shortcuts",
+                    text = "All App Tools & Features (1-Tap Open)",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
-                val shortcuts = listOf(
-                    Triple("Khatam", Icons.Filled.AutoAwesome, ScreenDestination.KHATAM_PLANNER),
-                    Triple("Worship", Icons.Filled.Checklist, ScreenDestination.WORSHIP_TRACKER),
-                    Triple("99 Names", Icons.Filled.Star, ScreenDestination.ASMA_UL_HUSNA),
-                    Triple("Duas & Qibla", Icons.Filled.Explore, ScreenDestination.PRAYER_DUA),
-                    Triple("Hadith", Icons.Filled.MenuBook, ScreenDestination.HADITH),
-                    Triple("About Quran", Icons.Filled.Info, ScreenDestination.ABOUT_QURAN),
-                    Triple("All Settings", Icons.Filled.Settings, ScreenDestination.SETTINGS)
+                val allFeatures = listOf(
+                    Triple("Read Quran", Icons.Filled.AutoStories, ScreenDestination.READER),
+                    Triple("Khatam 30-Day Plan", Icons.Filled.AutoAwesome, ScreenDestination.KHATAM_PLANNER),
+                    Triple("Salah & Worship Log", Icons.Filled.Checklist, ScreenDestination.WORSHIP_TRACKER),
+                    Triple("Digital Tasbih", Icons.Filled.TouchApp, ScreenDestination.TASBIH),
+                    Triple("Prayer Times & Qibla", Icons.Filled.Explore, ScreenDestination.PRAYER_DUA),
+                    Triple("99 Names of Allah", Icons.Filled.Star, ScreenDestination.ASMA_UL_HUSNA),
+                    Triple("Authentic Hadith", Icons.Filled.MenuBook, ScreenDestination.HADITH),
+                    Triple("Zakat Calculator", Icons.Filled.Calculate, ScreenDestination.ZAKAT_CALCULATOR),
+                    Triple("Hijri Calendar", Icons.Filled.CalendarMonth, ScreenDestination.ISLAMIC_CALENDAR),
+                    Triple("About the Quran", Icons.Filled.Info, ScreenDestination.ABOUT_QURAN),
+                    Triple("Cloud Sync & Backup", Icons.Filled.CloudSync, ScreenDestination.PROFILE_SYNC),
+                    Triple("All App Settings", Icons.Filled.Settings, ScreenDestination.SETTINGS),
+                    Triple("Sadaqah & Support", Icons.Filled.Favorite, ScreenDestination.DONATION),
+                    Triple("Send Feedback", Icons.Filled.Feedback, ScreenDestination.FEEDBACK),
+                    Triple("Report Verse Typo", Icons.Filled.BugReport, ScreenDestination.REPORT),
+                    Triple("Contact & Help", Icons.Filled.SupportAgent, ScreenDestination.CONTACT)
                 )
 
                 FlowRow(
@@ -535,7 +657,7 @@ fun QuickManageSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    shortcuts.forEach { (label, icon, dest) ->
+                    allFeatures.forEach { (label, icon, dest) ->
                         QuickShortcutChip(
                             label = label,
                             icon = icon,
@@ -548,6 +670,38 @@ fun QuickManageSheet(
                 }
             }
         }
+    }
+
+    if (showCountryPicker) {
+        TranslationCountryPickerDialog(
+            editions = HadithData.translationEditions,
+            selectedEditionId = readerSettings.translationEditionId,
+            onSelectEdition = { edition ->
+                onUpdateReaderSettings {
+                    copy(
+                        translationEditionId = edition.id,
+                        translationName = "${edition.language} (${edition.name})"
+                    )
+                }
+            },
+            onDismiss = { showCountryPicker = false }
+        )
+    }
+
+    if (showReciterPicker) {
+        ReciterPickerDialog(
+            reciters = HadithData.reciters,
+            selectedReciterId = readerSettings.reciterId,
+            onSelectReciter = { reciter ->
+                onUpdateReaderSettings {
+                    copy(
+                        reciterId = reciter.id,
+                        reciterName = reciter.name
+                    )
+                }
+            },
+            onDismiss = { showReciterPicker = false }
+        )
     }
 }
 

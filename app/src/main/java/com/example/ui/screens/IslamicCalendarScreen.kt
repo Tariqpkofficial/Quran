@@ -23,9 +23,13 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Nightlight
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -52,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.calendar.HijriCalendarHelper
 import com.example.data.model.IslamicEvent
+import com.example.ui.components.EasyControlsIconAction
 import com.example.ui.viewmodel.QuranViewModel
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -144,12 +149,19 @@ fun IslamicCalendarScreen(
                     Spacer(modifier = Modifier.width(4.dp))
                     Text("Convert", style = MaterialTheme.typography.labelSmall)
                 }
+                EasyControlsIconAction(
+                    onClick = { viewModel.setQuickManageVisible(true) },
+                    testTag = "calendar_easy_controls_button"
+                )
             }
         }
 
         LazyColumn(
             modifier = Modifier
-                .fillMaxSize()
+                .weight(1f)
+                .fillMaxWidth()
+                .widthIn(max = 840.dp)
+                .align(Alignment.CenterHorizontally)
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -198,7 +210,53 @@ fun IslamicCalendarScreen(
                                 }
                             }
 
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.height(6.dp))
+
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                FilterChip(
+                                    selected = false,
+                                    onClick = {
+                                        if (convModeGregToHijri) {
+                                            inputYear = nowCal.get(Calendar.YEAR).toString()
+                                            inputMonth = (nowCal.get(Calendar.MONTH) + 1).toString()
+                                            inputDay = nowCal.get(Calendar.DAY_OF_MONTH).toString()
+                                        } else {
+                                            inputYear = liveHijri.year.toString()
+                                            inputMonth = liveHijri.monthNumber.toString()
+                                            inputDay = liveHijri.day.toString()
+                                        }
+                                    },
+                                    label = { Text("Today", style = MaterialTheme.typography.labelSmall) },
+                                    modifier = Modifier.testTag("calendar_preset_today")
+                                )
+                                if (!convModeGregToHijri) {
+                                    FilterChip(
+                                        selected = false,
+                                        onClick = {
+                                            inputYear = liveHijri.year.toString()
+                                            inputMonth = "9"
+                                            inputDay = "1"
+                                        },
+                                        label = { Text("1 Ramadan ${liveHijri.year}", style = MaterialTheme.typography.labelSmall) }
+                                    )
+                                    FilterChip(
+                                        selected = false,
+                                        onClick = {
+                                            inputYear = liveHijri.year.toString()
+                                            inputMonth = "12"
+                                            inputDay = "10"
+                                        },
+                                        label = { Text("10 Dhul Hijjah ${liveHijri.year}", style = MaterialTheme.typography.labelSmall) }
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(8.dp))
 
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedTextField(

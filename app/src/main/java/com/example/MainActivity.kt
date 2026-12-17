@@ -199,7 +199,8 @@ fun QuranAppContent(viewModel: QuranViewModel) {
             onDownloadFullQuran = { viewModel.prefetchFullQuran(it) },
             onClearCache = { viewModel.clearOfflineCache(it) },
             onNavigate = { viewModel.navigateTo(it) },
-            onDismiss = { viewModel.setQuickManageVisible(false) }
+            onDismiss = { viewModel.setQuickManageVisible(false) },
+            onApplyPreset = { viewModel.applyReadingPreset(it) }
         )
     }
 }

@@ -43,6 +43,9 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -67,6 +70,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.components.EasyControlsIconAction
 import com.example.ui.viewmodel.QuranViewModel
 import com.example.ui.viewmodel.ScreenDestination
 
@@ -212,6 +216,12 @@ fun ContactScreen(
                     )
                 }
             },
+            actions = {
+                EasyControlsIconAction(
+                    onClick = { viewModel.setQuickManageVisible(true) },
+                    testTag = "contact_easy_controls_button"
+                )
+            },
             colors = TopAppBarDefaults.topAppBarColors(
                 containerColor = MaterialTheme.colorScheme.surface
             )
@@ -219,7 +229,10 @@ fun ContactScreen(
 
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .weight(1f)
+                .fillMaxWidth()
+                .widthIn(max = 840.dp)
+                .align(Alignment.CenterHorizontally)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -359,6 +372,22 @@ fun ContactScreen(
                     unfocusedContainerColor = MaterialTheme.colorScheme.surface
                 )
             )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf("App Help", "Translation Question", "Prayer Times", "General Inquiry").forEach { quickSubject ->
+                    FilterChip(
+                        selected = subjectText == quickSubject,
+                        onClick = { subjectText = quickSubject },
+                        label = { Text(quickSubject, style = MaterialTheme.typography.labelSmall) },
+                        modifier = Modifier.testTag("contact_quick_subject_${quickSubject.lowercase().replace(" ", "_")}")
+                    )
+                }
+            }
 
             OutlinedTextField(
                 value = subjectText,

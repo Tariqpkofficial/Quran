@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -24,10 +26,12 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudSync
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material3.Button
@@ -47,10 +51,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.components.EasyScreenTopBar
 import com.example.ui.viewmodel.QuranViewModel
 import com.example.ui.viewmodel.ScreenDestination
 import java.text.SimpleDateFormat
@@ -62,19 +68,31 @@ fun ProfileSyncScreen(
     viewModel: QuranViewModel,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val authState by viewModel.authUserState.collectAsState()
     val progress by viewModel.readingProgress.collectAsState()
     val bookmarks by viewModel.bookmarks.collectAsState()
     val totalTasbih by viewModel.totalTasbihCount.collectAsState()
 
-    LazyColumn(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(16.dp)
-            .testTag("profile_sync_screen"),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        // Profile & Google Account Card
+    Column(modifier = modifier.fillMaxSize()) {
+        EasyScreenTopBar(
+            title = "Account & Cloud Sync",
+            subtitle = "Backup progress, bookmarks & stats",
+            onOpenEasyControls = { viewModel.setQuickManageVisible(true) },
+            easyControlsTestTag = "profile_easy_controls_button"
+        )
+
+        LazyColumn(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .widthIn(max = 840.dp)
+                .align(Alignment.CenterHorizontally)
+                .padding(16.dp)
+                .testTag("profile_sync_screen"),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // Profile & Google Account Card
         item {
             Card(
                 modifier = Modifier
@@ -235,6 +253,60 @@ fun ProfileSyncScreen(
                             }
                         }
                     }
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+        }
+
+        // 1-Tap Quick Actions Row
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Button(
+                    onClick = {
+                        viewModel.openSurah(progress.surahNumber, progress.ayahNumber)
+                        viewModel.navigateTo(ScreenDestination.READER)
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .testTag("profile_continue_reading_button"),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.PlayArrow,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Continue Reading", style = MaterialTheme.typography.labelLarge)
+                }
+
+                OutlinedButton(
+                    onClick = {
+                        val backupJson = viewModel.exportBackupJson()
+                        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                            type = "application/json"
+                            putExtra(Intent.EXTRA_SUBJECT, "Quran App Progress Backup")
+                            putExtra(Intent.EXTRA_TEXT, backupJson)
+                        }
+                        context.startActivity(Intent.createChooser(sendIntent, "Export Backup JSON"))
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .testTag("profile_export_backup_button"),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Download,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Export Backup", style = MaterialTheme.typography.labelLarge)
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))
@@ -415,6 +487,7 @@ fun ProfileSyncScreen(
 
         item {
             Spacer(modifier = Modifier.height(80.dp))
+        }
         }
     }
 }

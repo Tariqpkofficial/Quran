@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import android.speech.tts.TextToSpeech
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,12 +26,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -37,11 +41,13 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,6 +58,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -60,21 +67,49 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.data.model.AllahName
+import com.example.ui.components.EasyControlsIconAction
 import com.example.ui.components.RubElHizbBadge
 import com.example.ui.theme.AmiriFontFamily
 import com.example.ui.theme.IslamicGold
 import com.example.ui.viewmodel.QuranViewModel
+import java.util.Locale
 
 @Composable
 fun AsmaUlHusnaScreen(
     viewModel: QuranViewModel,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val searchQuery by viewModel.asmaSearchQuery.collectAsState()
     val selectedCategory by viewModel.selectedAsmaCategory.collectAsState()
     val bookmarkedNames by viewModel.bookmarkedNames.collectAsState()
 
     var selectedNameForDetail by remember { mutableStateOf<AllahName?>(null) }
+
+    var ttsReady by remember { mutableStateOf(false) }
+    val tts = remember(context) {
+        var engine: TextToSpeech? = null
+        engine = TextToSpeech(context) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                val res = engine?.setLanguage(Locale.forLanguageTag("ar"))
+                if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    engine?.setLanguage(Locale.US)
+                }
+                ttsReady = true
+            }
+        }
+        engine
+    }
+
+    DisposableEffect(tts) {
+        onDispose {
+            try {
+                tts.stop()
+                tts.shutdown()
+            } catch (_: Exception) {
+            }
+        }
+    }
 
     val categories = listOf("All", "Mercy", "Majesty", "Wisdom", "Forgiveness", "Creation", "Power", "Sustenance", "Justice", "Bookmarked")
 
@@ -116,7 +151,7 @@ fun AsmaUlHusnaScreen(
                     modifier = Modifier.testTag("asma_back_button")
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.ArrowBack,
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back",
                         tint = MaterialTheme.colorScheme.onSurface
                     )
@@ -147,6 +182,10 @@ fun AsmaUlHusnaScreen(
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
+                EasyControlsIconAction(
+                    onClick = { viewModel.setQuickManageVisible(true) },
+                    testTag = "asma_easy_controls_button"
+                )
             }
         }
 
@@ -241,9 +280,28 @@ fun AsmaUlHusnaScreen(
     // Detail Dialog
     selectedNameForDetail?.let { name ->
         val isBookmarked = bookmarkedNames.contains(name.number)
+        val allNames = viewModel.allahNames
+        val currentIdx = allNames.indexOfFirst { it.number == name.number }
         AsmaDetailDialog(
             name = name,
             isBookmarked = isBookmarked,
+            hasPrevious = currentIdx > 0,
+            hasNext = currentIdx >= 0 && currentIdx < allNames.lastIndex,
+            onSpeak = {
+                if (ttsReady) {
+                    tts.speak(name.arabicText, TextToSpeech.QUEUE_FLUSH, null, "asma_${name.number}")
+                } else {
+                    Toast.makeText(context, "Speech engine initializing...", Toast.LENGTH_SHORT).show()
+                }
+            },
+            onPrevious = {
+                if (currentIdx > 0) selectedNameForDetail = allNames[currentIdx - 1]
+            },
+            onNext = {
+                if (currentIdx >= 0 && currentIdx < allNames.lastIndex) {
+                    selectedNameForDetail = allNames[currentIdx + 1]
+                }
+            },
             onToggleBookmark = { viewModel.toggleAsmaBookmark(name.number) },
             onDismiss = { selectedNameForDetail = null }
         )
@@ -343,6 +401,11 @@ fun AsmaNameCard(
 fun AsmaDetailDialog(
     name: AllahName,
     isBookmarked: Boolean,
+    hasPrevious: Boolean = false,
+    hasNext: Boolean = false,
+    onSpeak: () -> Unit = {},
+    onPrevious: () -> Unit = {},
+    onNext: () -> Unit = {},
     onToggleBookmark: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -488,6 +551,67 @@ fun AsmaDetailDialog(
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Button(
+                    onClick = onSpeak,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("asma_pronounce_button"),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.VolumeUp,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Pronounce Name", fontWeight = FontWeight.Bold)
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = onPrevious,
+                        enabled = hasPrevious,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("asma_prev_button"),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Previous")
+                    }
+                    OutlinedButton(
+                        onClick = onNext,
+                        enabled = hasNext,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("asma_next_button"),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Text("Next")
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                 }

@@ -65,8 +65,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.components.EasyControlsIconAction
 import com.example.ui.viewmodel.QuranViewModel
 import com.example.ui.viewmodel.ScreenDestination
 
@@ -211,6 +213,12 @@ fun FeedbackScreen(
                     )
                 }
             },
+            actions = {
+                EasyControlsIconAction(
+                    onClick = { viewModel.setQuickManageVisible(true) },
+                    testTag = "feedback_easy_controls_button"
+                )
+            },
             colors = TopAppBarDefaults.topAppBarColors(
                 containerColor = MaterialTheme.colorScheme.surface
             )
@@ -218,7 +226,10 @@ fun FeedbackScreen(
 
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .weight(1f)
+                .fillMaxWidth()
+                .widthIn(max = 840.dp)
+                .align(Alignment.CenterHorizontally)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -317,6 +328,29 @@ fun FeedbackScreen(
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(
+                    "Very easy & clear",
+                    "Love the Qari voices",
+                    "Great translations",
+                    "Helpful prayer tools"
+                ).forEach { snippet ->
+                    FilterChip(
+                        selected = commentsText.contains(snippet),
+                        onClick = {
+                            commentsText = if (commentsText.isBlank()) snippet else "$commentsText\n$snippet"
+                        },
+                        label = { Text(snippet, style = MaterialTheme.typography.labelSmall) },
+                        modifier = Modifier.testTag("feedback_quick_chip_${snippet.lowercase().replace(" ", "_")}")
+                    )
+                }
+            }
 
             OutlinedTextField(
                 value = commentsText,

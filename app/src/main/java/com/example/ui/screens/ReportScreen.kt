@@ -64,8 +64,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.components.EasyControlsIconAction
 import com.example.ui.viewmodel.QuranViewModel
 import com.example.ui.viewmodel.ScreenDestination
 
@@ -242,6 +244,12 @@ fun ReportScreen(
                     )
                 }
             },
+            actions = {
+                EasyControlsIconAction(
+                    onClick = { viewModel.setQuickManageVisible(true) },
+                    testTag = "report_easy_controls_button"
+                )
+            },
             colors = TopAppBarDefaults.topAppBarColors(
                 containerColor = MaterialTheme.colorScheme.surface
             )
@@ -249,7 +257,10 @@ fun ReportScreen(
 
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .weight(1f)
+                .fillMaxWidth()
+                .widthIn(max = 840.dp)
+                .align(Alignment.CenterHorizontally)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -319,6 +330,22 @@ fun ReportScreen(
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(1 to "1. Al-Fatihah", 2 to "2. Al-Baqarah", 18 to "18. Al-Kahf", 36 to "36. Ya-Sin").forEach { (num, label) ->
+                    FilterChip(
+                        selected = surahNumberText == num.toString(),
+                        onClick = { surahNumberText = num.toString() },
+                        label = { Text(label, style = MaterialTheme.typography.labelSmall) },
+                        modifier = Modifier.testTag("report_quick_surah_$num")
+                    )
+                }
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),

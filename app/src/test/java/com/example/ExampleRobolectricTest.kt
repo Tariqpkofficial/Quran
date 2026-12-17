@@ -167,4 +167,102 @@ class ExampleRobolectricTest {
         val repo = com.example.data.repository.QuranRepository(app)
         assertEquals(null, repo.getInstantCachedAyahs(114, "en.sahih", "ar.alafasy"))
     }
+
+    @Test
+    fun `global country translations qari voices bitrate fallbacks and reading presets work cleanly`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val vm = QuranViewModel(app)
+
+        // Global translations coverage (>= 30 unique editions across multiple countries/regions)
+        val editions = com.example.data.repository.HadithData.translationEditions
+        assertTrue("Expected at least 30 global translations, got ${editions.size}", editions.size >= 30)
+        assertEquals(editions.size, editions.map { it.id }.distinct().size)
+        assertTrue(editions.any { it.id == "zh.jian" })
+        assertTrue(editions.any { it.id == "fa.makarem" })
+        assertTrue(editions.any { it.id == "sw.barwani" })
+        assertTrue(editions.any { it.id == "ta.tamil" })
+
+        // Famous Qari & Hafiz coverage & verified bitrates + fallbacks
+        val reciters = com.example.data.repository.HadithData.reciters
+        assertEquals(16, reciters.size)
+        assertEquals(16, reciters.map { it.id }.distinct().size)
+        assertEquals(
+            "https://cdn.islamic.network/quran/audio/64/ar.abdurrahmaansudais/1.mp3",
+            com.example.data.repository.HadithData.reciterAudioUrl("ar.abdurrahmaansudais", 1)
+        )
+        assertEquals(
+            "https://cdn.islamic.network/quran/audio/128/ar.abdurrahmaansudais/1.mp3",
+            com.example.data.repository.HadithData.reciterFallbackAudioUrl("ar.abdurrahmaansudais", 1)
+        )
+        assertEquals(
+            "https://cdn.islamic.network/quran/audio/128/ar.alafasy/255.mp3",
+            com.example.data.repository.HadithData.reciterAudioUrl("ar.alafasy", 255)
+        )
+        assertEquals(
+            "https://cdn.islamic.network/quran/audio/64/ar.alafasy/255.mp3",
+            com.example.data.repository.HadithData.reciterFallbackAudioUrl("ar.alafasy", 255)
+        )
+
+        // 1-tap reading presets
+        vm.applyReadingPreset("Easy Large Print")
+        assertEquals(34f, vm.readerSettings.value.arabicFontSize)
+        assertEquals(18f, vm.readerSettings.value.translationFontSize)
+        assertEquals("Relaxed", vm.readerSettings.value.lineSpacingStyle)
+        assertTrue(vm.readerSettings.value.showTranslation)
+        assertTrue(vm.readerSettings.value.keepScreenOn)
+        assertFalse(vm.readerSettings.value.mushafViewMode)
+
+        vm.applyReadingPreset("Pure Mushaf")
+        assertTrue(vm.readerSettings.value.mushafViewMode)
+        assertTrue(vm.readerSettings.value.tajweedHighlighting)
+        assertTrue(vm.readerSettings.value.useArabicNumerals)
+
+        vm.applyReadingPreset("Night Comfort")
+        assertEquals("Warm Sepia", vm.appPreferences.value.themeMode)
+        assertEquals("Parchment / Cream", vm.readerSettings.value.readingBackgroundTheme)
+        assertEquals(28f, vm.readerSettings.value.arabicFontSize)
+    }
+
+    @Test
+    fun `worship quick mark-all khatam portions hadith filters and prayer alerts behave cleanly`() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val vm = QuranViewModel(app)
+
+        // Worship quick mark all 5 fard & reset today
+        vm.updateWorshipChecklist {
+            copy(fajr = true, dhuhr = true, asr = true, maghrib = true, isha = true)
+        }
+        assertEquals(5, vm.worshipChecklist.value.fardCompletedCount)
+        vm.updateWorshipChecklist {
+            copy(
+                fajr = false, dhuhr = false, asr = false, maghrib = false, isha = false,
+                morningAdhkar = false, duha = false, eveningAdhkar = false, surahMulk = false, tahajjud = false
+            )
+        }
+        assertEquals(0, vm.worshipChecklist.value.totalCompletedCount)
+
+        // Khatam incremental portion logging (+1 Juz = 208 ayahs)
+        vm.resetKhatamPlan()
+        vm.completeDailyKhatamPortion(208)
+        assertEquals(208, vm.khatamProgress.value.totalAyahsRead)
+
+        // Hadith filters set & clear
+        vm.setHadithCollection("Sahih al-Bukhari")
+        vm.setHadithTopic("Charity")
+        vm.setHadithSearchQuery("Allah")
+        assertEquals("Sahih al-Bukhari", vm.selectedHadithCollection.value)
+        assertEquals("Charity", vm.selectedHadithTopic.value)
+        assertEquals("Allah", vm.hadithSearchQuery.value)
+        vm.setHadithCollection("All Collections")
+        vm.setHadithTopic("All Topics")
+        vm.setHadithSearchQuery("")
+        assertEquals("All Collections", vm.selectedHadithCollection.value)
+        assertEquals("All Topics", vm.selectedHadithTopic.value)
+        assertEquals("", vm.hadithSearchQuery.value)
+
+        // Prayer notification toggle persists
+        val initialAlert = vm.appPreferences.value.adhanNotificationsEnabled
+        vm.updateAppPreferences { copy(adhanNotificationsEnabled = !adhanNotificationsEnabled) }
+        assertEquals(!initialAlert, vm.appPreferences.value.adhanNotificationsEnabled)
+    }
 }

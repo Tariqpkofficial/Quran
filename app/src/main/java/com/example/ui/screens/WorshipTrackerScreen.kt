@@ -21,14 +21,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.filled.WbTwilight
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,8 +51,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.components.EasyControlsIconAction
 import com.example.ui.theme.IslamicGold
 import com.example.ui.viewmodel.QuranViewModel
+import com.example.ui.viewmodel.ScreenDestination
 
 @Composable
 fun WorshipTrackerScreen(
@@ -100,12 +105,19 @@ fun WorshipTrackerScreen(
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
+                EasyControlsIconAction(
+                    onClick = { viewModel.setQuickManageVisible(true) },
+                    testTag = "worship_easy_controls_button"
+                )
             }
         }
 
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .weight(1f)
+                .fillMaxWidth()
+                .widthIn(max = 840.dp)
+                .align(Alignment.CenterHorizontally)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -170,6 +182,64 @@ fun WorshipTrackerScreen(
                         )
                     }
                 }
+            }
+
+            // 1-Tap Quick Worship Actions
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FilterChip(
+                    selected = checklist.fardCompletedCount == 5,
+                    onClick = {
+                        viewModel.updateWorshipChecklist {
+                            copy(
+                                fajr = true,
+                                dhuhr = true,
+                                asr = true,
+                                maghrib = true,
+                                isha = true
+                            )
+                        }
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Filled.CheckCircle,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    },
+                    label = { Text("Mark All 5 Fard Done", style = MaterialTheme.typography.labelSmall) },
+                    modifier = Modifier.testTag("worship_mark_all_fard_chip")
+                )
+                FilterChip(
+                    selected = false,
+                    onClick = {
+                        viewModel.updateWorshipChecklist {
+                            copy(
+                                fajr = false,
+                                dhuhr = false,
+                                asr = false,
+                                maghrib = false,
+                                isha = false,
+                                morningAdhkar = false,
+                                duha = false,
+                                eveningAdhkar = false,
+                                surahMulk = false,
+                                tahajjud = false
+                            )
+                        }
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Filled.Refresh,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    },
+                    label = { Text("Reset Today", style = MaterialTheme.typography.labelSmall) },
+                    modifier = Modifier.testTag("worship_reset_today_chip")
+                )
             }
 
             // 1. Five Daily Obligatory Prayers
@@ -299,7 +369,8 @@ fun WorshipTrackerScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .clickable { viewModel.jumpToAyah(67, 1) },
+                    .clickable { viewModel.jumpToAyah(67, 1) }
+                    .testTag("worship_open_mulk_button"),
                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
                 shape = RoundedCornerShape(14.dp)
             ) {
@@ -315,6 +386,31 @@ fun WorshipTrackerScreen(
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .clickable { viewModel.navigateTo(ScreenDestination.DUAS) }
+                    .testTag("worship_open_duas_button"),
+                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Icon(Icons.Filled.WbSunny, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Open Morning & Evening Duas →",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
                     )
                 }
             }

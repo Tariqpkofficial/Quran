@@ -33,6 +33,10 @@ import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Verified
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -71,6 +75,7 @@ import com.example.data.model.Surah
 import com.example.data.repository.IslamicToolsData
 import com.example.data.repository.QuranAboutData
 import com.example.data.repository.QuranData
+import com.example.ui.components.EasyControlsIconAction
 import com.example.ui.theme.AmiriFontFamily
 import com.example.ui.theme.IslamicGold
 import com.example.ui.viewmodel.QuranViewModel
@@ -137,6 +142,12 @@ fun AboutQuranScreen(
                     )
                 }
             },
+            actions = {
+                EasyControlsIconAction(
+                    onClick = { viewModel.setQuickManageVisible(true) },
+                    testTag = "about_easy_controls_button"
+                )
+            },
             colors = TopAppBarDefaults.topAppBarColors(
                 containerColor = MaterialTheme.colorScheme.surface
             )
@@ -170,13 +181,79 @@ fun AboutQuranScreen(
         }
 
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .widthIn(max = 900.dp)
+                .align(Alignment.CenterHorizontally),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             when (selectedTab) {
                 0 -> {
                     item { AboutQuranHeroBanner() }
+
+                    item {
+                        val quickSurahs = remember {
+                            listOf(
+                                1 to "1. Al-Fatihah",
+                                2 to "2. Al-Baqarah",
+                                18 to "18. Al-Kahf",
+                                36 to "36. Ya-Sin",
+                                55 to "55. Ar-Rahman",
+                                67 to "67. Al-Mulk"
+                            )
+                        }
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(18.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+                            )
+                        ) {
+                            Column(modifier = Modifier.padding(14.dp)) {
+                                Text(
+                                    text = "1-Tap Start Reading & Popular Surahs",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Button(
+                                    onClick = { viewModel.navigateTo(ScreenDestination.READER) },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(48.dp)
+                                        .testTag("about_continue_reading_button"),
+                                    shape = RoundedCornerShape(12.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.MenuBook,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text("Continue Reading Quran →", fontWeight = FontWeight.Bold)
+                                }
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    quickSurahs.forEach { (surahNum, label) ->
+                                        FilterChip(
+                                            selected = false,
+                                            onClick = { viewModel.jumpToAyah(surahNum, 1) },
+                                            label = { Text(label, style = MaterialTheme.typography.labelSmall) },
+                                            modifier = Modifier.testTag("about_quick_surah_$surahNum")
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
 
                     item {
                         SectionHeading(title = "At a Glance · Canonical Structure")

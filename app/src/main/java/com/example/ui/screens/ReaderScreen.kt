@@ -40,6 +40,8 @@ import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PlayCircle
+import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.StopCircle
 import androidx.compose.material.icons.filled.Tune
@@ -78,10 +80,12 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.Ayah
+import com.example.data.repository.HadithData
 import com.example.data.repository.QuranAboutData
 import com.example.data.repository.QuranData
 import com.example.ui.components.AudioPlayerBar
@@ -91,9 +95,11 @@ import com.example.ui.components.AyahShareDialog
 import com.example.ui.components.GoToAyahDialog
 import com.example.ui.components.IslamicUnwanHeader
 import com.example.ui.components.ReaderSettingsDialog
+import com.example.ui.components.ReciterPickerDialog
 import com.example.ui.components.TafsirDialog
 import com.example.ui.components.TajweedHighlighter
 import com.example.ui.components.TajweedRulesDialog
+import com.example.ui.components.TranslationCountryPickerDialog
 import com.example.ui.theme.AmiriFontFamily
 import com.example.ui.theme.IslamicGold
 import com.example.ui.theme.getArabicFontFamily
@@ -131,6 +137,8 @@ fun ReaderScreen(
     var showGoToAyahDialog by remember { mutableStateOf(false) }
     var showTajweedDialog by remember { mutableStateOf(false) }
     var showSurahInfoDialog by remember { mutableStateOf(false) }
+    var showTranslationPicker by remember { mutableStateOf(false) }
+    var showReciterPicker by remember { mutableStateOf(false) }
 
     var tafsirTargetAyah by remember { mutableStateOf<Ayah?>(null) }
     var noteTargetAyah by remember { mutableStateOf<Ayah?>(null) }
@@ -493,12 +501,18 @@ fun ReaderScreen(
 
                     // Surah Intro Card
                     item {
+                        val activeEdition = HadithData.translationEditions.find { it.id == settings.translationEditionId }
+                        val translationBadge = activeEdition?.let { "${it.language} • ${it.countryOrRegion}" }
+                            ?: settings.translationName
                         Box(modifier = Modifier.widthIn(max = 820.dp).fillMaxWidth()) {
                             SurahIntroCard(
                                 surah = surah,
                                 reciterName = settings.reciterName,
+                                translationLabel = translationBadge,
                                 isPlaying = isPlayingAudio,
-                                onToggleAudio = { viewModel.togglePlayPauseCurrentSurah() }
+                                onToggleAudio = { viewModel.togglePlayPauseCurrentSurah() },
+                                onChangeReciter = { showReciterPicker = true },
+                                onChangeTranslation = { showTranslationPicker = true }
                             )
                         }
                     }
@@ -702,6 +716,7 @@ fun ReaderScreen(
                 onSelectSleepTimer = { mins -> viewModel.setSleepTimer(mins) },
                 onSelectSleepAtSurahEnd = { viewModel.setSleepAtEndOfSurah(true) },
                 onClose = { viewModel.stopAudio() },
+                onChangeReciter = { showReciterPicker = true },
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
         }
@@ -831,6 +846,24 @@ fun ReaderScreen(
                         Text("Close")
                     }
                 }
+            )
+        }
+
+        if (showTranslationPicker) {
+            TranslationCountryPickerDialog(
+                editions = HadithData.translationEditions,
+                selectedEditionId = settings.translationEditionId,
+                onSelectEdition = { edition -> viewModel.setTranslationEdition(edition) },
+                onDismiss = { showTranslationPicker = false }
+            )
+        }
+
+        if (showReciterPicker) {
+            ReciterPickerDialog(
+                reciters = HadithData.reciters,
+                selectedReciterId = settings.reciterId,
+                onSelectReciter = { reciter -> viewModel.setReciter(reciter) },
+                onDismiss = { showReciterPicker = false }
             )
         }
     }
@@ -1017,8 +1050,11 @@ private fun BismillahHeader() {
 private fun SurahIntroCard(
     surah: com.example.data.model.Surah,
     reciterName: String,
+    translationLabel: String,
     isPlaying: Boolean,
-    onToggleAudio: () -> Unit
+    onToggleAudio: () -> Unit,
+    onChangeReciter: () -> Unit,
+    onChangeTranslation: () -> Unit
 ) {
     Surface(
         modifier = Modifier
@@ -1028,53 +1064,129 @@ private fun SurahIntroCard(
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(14.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Meaning: \"${surah.englishTranslation}\"",
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = "Reciter: $reciterName",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            Spacer(modifier = Modifier.width(8.dp))
-
             Row(
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(if (isPlaying) IslamicGold else MaterialTheme.colorScheme.primary)
-                    .clickable(onClick = onToggleAudio)
-                    .padding(horizontal = 14.dp, vertical = 8.dp)
-                    .testTag("play_full_surah_button"),
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = if (isPlaying) Icons.Filled.StopCircle else Icons.Filled.PlayCircle,
-                    contentDescription = if (isPlaying) "Stop recitation" else "Listen to full Surah",
-                    tint = if (isPlaying) Color.Black else MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = if (isPlaying) "Playing" else "Listen",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = if (isPlaying) Color.Black else MaterialTheme.colorScheme.onPrimary
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Meaning: \"${surah.englishTranslation}\"",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "Reciter: $reciterName",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                Row(
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(if (isPlaying) IslamicGold else MaterialTheme.colorScheme.primary)
+                        .clickable(onClick = onToggleAudio)
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                        .testTag("play_full_surah_button"),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = if (isPlaying) Icons.Filled.StopCircle else Icons.Filled.PlayCircle,
+                        contentDescription = if (isPlaying) "Stop recitation" else "Listen to full Surah",
+                        tint = if (isPlaying) Color.Black else MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = if (isPlaying) "Playing" else "Listen",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isPlaying) Color.Black else MaterialTheme.colorScheme.onPrimary
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Surface(
+                    modifier = Modifier
+                        .weight(1f)
+                        .minimumInteractiveComponentSize()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(onClick = onChangeReciter)
+                        .testTag("reader_change_reciter_button"),
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surface
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.RecordVoiceOver,
+                            contentDescription = "Change Qari voice",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Text(
+                            text = "Change Qari",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                Surface(
+                    modifier = Modifier
+                        .weight(1f)
+                        .minimumInteractiveComponentSize()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(onClick = onChangeTranslation)
+                        .testTag("reader_change_translation_button"),
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surface
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Public,
+                            contentDescription = "Change country translation",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Text(
+                            text = translationLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
             }
         }
     }

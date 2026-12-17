@@ -103,8 +103,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.example.data.repository.HadithData
 import com.example.ui.components.LocationPickerDialog
 import com.example.ui.components.ReaderSettingsDialog
+import com.example.ui.components.ReciterPickerDialog
+import com.example.ui.components.TranslationCountryPickerDialog
 import com.example.ui.theme.BluePrimaryLight
 import com.example.ui.theme.EarthPrimaryLight
 import com.example.ui.theme.EmeraldPrimaryLight
@@ -245,6 +248,60 @@ fun SettingsScreen(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
+
+            // 0. EASY CONTROL CENTER & 1-TAP READING PRESETS
+            SettingsSectionHeader(title = "Easy Control Center & 1-Tap Presets")
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Button(
+                        onClick = { viewModel.setQuickManageVisible(true) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("settings_open_easy_controls_button"),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Tune,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Open Easy Control Center (All 16 Tools)")
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = "Instant 1-Tap Reading Modes",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf("Easy Large Print", "Study & Tafsir", "Pure Mushaf", "Night Comfort").forEach { preset ->
+                            FilterChip(
+                                selected = false,
+                                onClick = {
+                                    viewModel.applyReadingPreset(preset)
+                                    Toast.makeText(context, "$preset applied", Toast.LENGTH_SHORT).show()
+                                },
+                                label = { Text(preset, style = MaterialTheme.typography.labelSmall) },
+                                modifier = Modifier.testTag("settings_preset_${preset.replace(" ", "_")}")
+                            )
+                        }
+                    }
+                }
+            }
 
             // 1. THEMES & COLOR CUSTOMIZATION SECTION
             SettingsSectionHeader(title = "Appearance & Visual Personalization")
@@ -1221,118 +1278,24 @@ fun SettingsScreen(
         )
     }
 
-    // Translation Edition Selection Dialog
+    // Country & Language Translation Selection Dialog
     if (showTranslationDialog) {
-        Dialog(onDismissRequest = { showTranslationDialog = false }) {
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 500.dp)
-            ) {
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Text(
-                        text = "Select Translation Edition",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
-                        items(viewModel.translationEditions) { edition ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        viewModel.setTranslationEdition(edition)
-                                        showTranslationDialog = false
-                                    }
-                                    .padding(vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                RadioButton(
-                                    selected = readerSettings.translationEditionId == edition.id,
-                                    onClick = {
-                                        viewModel.setTranslationEdition(edition)
-                                        showTranslationDialog = false
-                                    }
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Column {
-                                    Text(
-                                        text = "${edition.language} • ${edition.name}",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                    Text(
-                                        text = edition.translator,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        TranslationCountryPickerDialog(
+            editions = viewModel.translationEditions.ifEmpty { HadithData.translationEditions },
+            selectedEditionId = readerSettings.translationEditionId,
+            onSelectEdition = { edition -> viewModel.setTranslationEdition(edition) },
+            onDismiss = { showTranslationDialog = false }
+        )
     }
 
-    // Audio Reciter Selection Dialog
+    // Famous Qari & Hafiz Voice Selection Dialog
     if (showReciterDialog) {
-        Dialog(onDismissRequest = { showReciterDialog = false }) {
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 500.dp)
-            ) {
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Text(
-                        text = "Select Audio Reciter (Qari)",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
-                        items(viewModel.reciters) { reciter ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        viewModel.setReciter(reciter)
-                                        showReciterDialog = false
-                                    }
-                                    .padding(vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                RadioButton(
-                                    selected = readerSettings.reciterId == reciter.id,
-                                    onClick = {
-                                        viewModel.setReciter(reciter)
-                                        showReciterDialog = false
-                                    }
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Column {
-                                    Text(
-                                        text = reciter.name,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                    Text(
-                                        text = "${reciter.style} • ${reciter.country}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        ReciterPickerDialog(
+            reciters = viewModel.reciters.ifEmpty { HadithData.reciters },
+            selectedReciterId = readerSettings.reciterId,
+            onSelectReciter = { reciter -> viewModel.setReciter(reciter) },
+            onDismiss = { showReciterDialog = false }
+        )
     }
 }
 

@@ -33,6 +33,8 @@ import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Tune
@@ -74,6 +76,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
@@ -82,9 +85,12 @@ import com.example.data.model.JuzInfo
 import com.example.data.model.QuranSearchResult
 import com.example.data.model.Surah
 import com.example.data.model.UserReadingProgress
+import com.example.data.repository.HadithData
 import com.example.ui.components.AyahNoteDialog
 import com.example.ui.components.MakkiMadaniBadge
+import com.example.ui.components.ReciterPickerDialog
 import com.example.ui.components.RubElHizbBadge
+import com.example.ui.components.TranslationCountryPickerDialog
 import com.example.ui.theme.AmiriFontFamily
 import com.example.ui.theme.IslamicGold
 import com.example.ui.theme.IslamicGoldLight
@@ -106,10 +112,13 @@ fun HomeScreen(
     val verseSearchResults by viewModel.verseSearchResults.collectAsState()
     val isSearchingVerses by viewModel.isSearchingVerses.collectAsState()
     val worshipChecklist by viewModel.worshipChecklist.collectAsState()
+    val readerSettings by viewModel.readerSettings.collectAsState()
     val currentTab by viewModel.homeTab.collectAsState()
 
     var editingBookmarkNote by remember { mutableStateOf<BookmarkItem?>(null) }
     var showClearBookmarksConfirm by remember { mutableStateOf(false) }
+    var showCountryPicker by remember { mutableStateOf(false) }
+    var showReciterPicker by remember { mutableStateOf(false) }
 
     val filteredSurahs = remember(surahs, searchQuery, surahFilter) {
         surahs.filter { surah ->
@@ -234,6 +243,112 @@ fun HomeScreen(
                                     )
                                 }
                             }
+                        }
+                    }
+                }
+            }
+
+            // 1-Tap Country Translation, Qari/Hafiz Voice & Easy Control Center Strip
+            item {
+                val activeEdition = HadithData.translationEditions.find { it.id == readerSettings.translationEditionId }
+                val activeReciter = HadithData.reciters.find { it.id == readerSettings.reciterId }
+                val reciterShort = (activeReciter?.name ?: readerSettings.reciterName).substringBefore(" (")
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable { showCountryPicker = true }
+                            .testTag("home_country_language_chip"),
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Public,
+                                contentDescription = "Change country translation",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = activeEdition?.language ?: "English",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    Surface(
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable { showReciterPicker = true }
+                            .testTag("home_qari_voice_chip"),
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.RecordVoiceOver,
+                                contentDescription = "Change Qari or Hafiz voice",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = reciterShort,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    Surface(
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable { viewModel.setQuickManageVisible(true) }
+                            .testTag("home_easy_controls_chip"),
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.primary
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Tune,
+                                contentDescription = "Open Easy Control Center",
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = "Easy Controls",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
                         }
                     }
                 }
@@ -656,6 +771,24 @@ fun HomeScreen(
             initialNote = bookmark.note,
             onSave = { updated -> viewModel.updateBookmarkNote(bookmark.id, updated) },
             onDismiss = { editingBookmarkNote = null }
+        )
+    }
+
+    if (showCountryPicker) {
+        TranslationCountryPickerDialog(
+            editions = HadithData.translationEditions,
+            selectedEditionId = readerSettings.translationEditionId,
+            onSelectEdition = { edition -> viewModel.setTranslationEdition(edition) },
+            onDismiss = { showCountryPicker = false }
+        )
+    }
+
+    if (showReciterPicker) {
+        ReciterPickerDialog(
+            reciters = HadithData.reciters,
+            selectedReciterId = readerSettings.reciterId,
+            onSelectReciter = { reciter -> viewModel.setReciter(reciter) },
+            onDismiss = { showReciterPicker = false }
         )
     }
 }

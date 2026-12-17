@@ -186,7 +186,10 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
         verseSearchJob = viewModelScope.launch {
             delay(350)
             _isSearchingVerses.value = true
-            _verseSearchResults.value = repository.searchQuranVerses(query)
+            _verseSearchResults.value = repository.searchQuranVerses(
+                query = query,
+                editionId = _readerSettings.value.translationEditionId
+            )
             _isSearchingVerses.value = false
         }
     }
@@ -511,6 +514,60 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
     fun setTransliterationFontSize(size: Float) = updateAppPreferences { copy(transliterationFontSize = size) }
     fun setArabicFontStyle(fontStyle: String) = updateAppPreferences { copy(arabicFontStyle = fontStyle) }
     fun setLineSpacingStyle(style: String) = updateAppPreferences { copy(lineSpacingStyle = style) }
+
+    fun applyReadingPreset(presetName: String) {
+        when (presetName) {
+            "Easy Large Print" -> {
+                updateReaderSettings {
+                    copy(
+                        arabicFontSize = 34f,
+                        translationFontSize = 18f,
+                        transliterationFontSize = 15f,
+                        lineSpacingStyle = "Relaxed",
+                        showTranslation = true,
+                        mushafViewMode = false,
+                        keepScreenOn = true
+                    )
+                }
+            }
+            "Study & Tafsir" -> {
+                updateReaderSettings {
+                    copy(
+                        arabicFontSize = 26f,
+                        translationFontSize = 15f,
+                        transliterationFontSize = 13f,
+                        lineSpacingStyle = "Standard",
+                        showTranslation = true,
+                        showTransliteration = true,
+                        tajweedHighlighting = true,
+                        mushafViewMode = false
+                    )
+                }
+            }
+            "Pure Mushaf" -> {
+                updateReaderSettings {
+                    copy(
+                        arabicFontSize = 28f,
+                        lineSpacingStyle = "Relaxed",
+                        mushafViewMode = true,
+                        tajweedHighlighting = true,
+                        useArabicNumerals = true
+                    )
+                }
+            }
+            "Night Comfort" -> {
+                setThemeMode("Warm Sepia")
+                updateReaderSettings {
+                    copy(
+                        readingBackgroundTheme = "Parchment / Cream",
+                        arabicFontSize = 28f,
+                        translationFontSize = 15f,
+                        lineSpacingStyle = "Relaxed"
+                    )
+                }
+            }
+        }
+    }
 
     fun resetCustomizationDefaults() {
         val defaultPrefs = AppPreferences()
@@ -1044,7 +1101,7 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // Audio Playback controls
-    fun playAyahAudio(index: Int) {
+    fun playAyahAudio(index: Int, useFallbackBitrate: Boolean = false) {
         val list = _ayahs.value
         if (index < 0 || index >= list.size) {
             stopAudio()
@@ -1059,10 +1116,12 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
 
         try {
             val reciterId = _readerSettings.value.reciterId.ifBlank { "ar.alafasy" }
-            val audioUrl = if (ayah.audioUrl.isNotEmpty()) {
+            val audioUrl = if (useFallbackBitrate) {
+                HadithData.reciterFallbackAudioUrl(reciterId, ayah.globalNumber)
+            } else if (ayah.audioUrl.isNotEmpty() && ayah.audioUrl.contains("/$reciterId/")) {
                 ayah.audioUrl
             } else {
-                "https://cdn.islamic.network/quran/audio/128/$reciterId/${ayah.globalNumber}.mp3"
+                HadithData.reciterAudioUrl(reciterId, ayah.globalNumber)
             }
 
             mediaPlayer = MediaPlayer().apply {
@@ -1085,11 +1144,7 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
                     mp.start()
                     if (index + 1 < list.size) {
                         val nextAyah = list[index + 1]
-                        val nextUrl = if (nextAyah.audioUrl.isNotEmpty()) {
-                            nextAyah.audioUrl
-                        } else {
-                            "https://cdn.islamic.network/quran/audio/128/$reciterId/${nextAyah.globalNumber}.mp3"
-                        }
+                        val nextUrl = HadithData.reciterAudioUrl(reciterId, nextAyah.globalNumber)
                         viewModelScope.launch {
                             repository.warmAudioConnection(nextUrl)
                         }
@@ -1111,9 +1166,13 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
                 setOnErrorListener { _, _, _ ->
-                    _isAudioBuffering.value = false
-                    _isPlayingAudio.value = false
-                    _currentPlayingAyahIndex.value = null
+                    if (!useFallbackBitrate) {
+                        playAyahAudio(index, useFallbackBitrate = true)
+                    } else {
+                        _isAudioBuffering.value = false
+                        _isPlayingAudio.value = false
+                        _currentPlayingAyahIndex.value = null
+                    }
                     true
                 }
                 prepareAsync()

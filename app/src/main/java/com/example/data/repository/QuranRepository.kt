@@ -103,7 +103,7 @@ class QuranRepository(private val context: Context) {
         } else {
             QuranData.getBuiltinSurahAyahs(surahNumber).map { ayah ->
                 ayah.copy(
-                    audioUrl = "https://cdn.islamic.network/quran/audio/128/$reciterId/${ayah.globalNumber}.mp3"
+                    audioUrl = HadithData.reciterAudioUrl(reciterId, ayah.globalNumber)
                 )
             }
         }
@@ -240,16 +240,20 @@ class QuranRepository(private val context: Context) {
         )
     }
 
-    suspend fun searchQuranVerses(query: String): List<QuranSearchResult> = withContext(Dispatchers.IO) {
+    suspend fun searchQuranVerses(
+        query: String,
+        editionId: String = "en.sahih"
+    ): List<QuranSearchResult> = withContext(Dispatchers.IO) {
         val trimmed = query.trim()
         if (trimmed.length < 2) return@withContext emptyList()
 
         val results = mutableListOf<QuranSearchResult>()
 
-        // 1. Try online global verse keyword search across all 6,236 ayahs
+        // 1. Try online global verse keyword search across all 6,236 ayahs in active edition
         try {
             val encoded = URLEncoder.encode(trimmed, "UTF-8")
-            val url = "https://api.alquran.cloud/v1/search/$encoded/all/en.sahih"
+            val activeEdition = editionId.ifBlank { "en.sahih" }
+            val url = "https://api.alquran.cloud/v1/search/$encoded/all/$activeEdition"
             val request = Request.Builder().url(url).build()
             okHttpClient.newCall(request).execute().use { response ->
                 if (response.isSuccessful) {
@@ -345,7 +349,7 @@ class QuranRepository(private val context: Context) {
                     textArabic = cleanedArabic,
                     textEnglish = obj.getString("en"),
                     transliteration = obj.optString("tr", ""),
-                    audioUrl = "https://cdn.islamic.network/quran/audio/128/$reciterId/$globalNum.mp3"
+                    audioUrl = HadithData.reciterAudioUrl(reciterId, globalNum)
                 )
             }
         } catch (e: Exception) {
@@ -386,7 +390,7 @@ class QuranRepository(private val context: Context) {
                 )
                 val trText = trObj?.optString("text", "").orEmpty()
                 val translitText = tlObj?.optString("text", "").orEmpty()
-                val audioUrl = "https://cdn.islamic.network/quran/audio/128/$reciterId/$globalNum.mp3"
+                val audioUrl = HadithData.reciterAudioUrl(reciterId, globalNum)
 
                 list.add(
                     Ayah(

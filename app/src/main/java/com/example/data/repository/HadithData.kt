@@ -242,13 +242,15 @@ object HadithData {
     )
 
     val translationEditions: List<TranslationEdition> = listOf(
+        // Global / Americas / UK / Australia
         TranslationEdition(
             id = "en.sahih",
             name = "Saheeh International",
             language = "English",
             languageCode = "en",
             translator = "Saheeh International",
-            isPopular = true
+            isPopular = true,
+            countryOrRegion = "Global / USA / UK"
         ),
         TranslationEdition(
             id = "en.pickthall",
@@ -256,7 +258,8 @@ object HadithData {
             language = "English",
             languageCode = "en",
             translator = "Marmaduke Pickthall",
-            isPopular = false
+            isPopular = false,
+            countryOrRegion = "United Kingdom"
         ),
         TranslationEdition(
             id = "en.yusufali",
@@ -264,15 +267,18 @@ object HadithData {
             language = "English",
             languageCode = "en",
             translator = "Abdullah Yusuf Ali",
-            isPopular = false
+            isPopular = false,
+            countryOrRegion = "Global / South Asia"
         ),
+        // Pakistan & India & Bangladesh
         TranslationEdition(
             id = "ur.jalandhry",
             name = "اردو ترجمہ (جالندھری)",
             language = "Urdu",
             languageCode = "ur",
             translator = "Fateh Muhammad Jalandhry",
-            isPopular = true
+            isPopular = true,
+            countryOrRegion = "Pakistan & India"
         ),
         TranslationEdition(
             id = "ur.ahmedali",
@@ -280,47 +286,8 @@ object HadithData {
             language = "Urdu",
             languageCode = "ur",
             translator = "Ahmed Ali",
-            isPopular = false
-        ),
-        TranslationEdition(
-            id = "tr.diyanet",
-            name = "Türkçe Meal (Diyanet)",
-            language = "Turkish",
-            languageCode = "tr",
-            translator = "Diyanet İşleri Başkanlığı",
-            isPopular = true
-        ),
-        TranslationEdition(
-            id = "id.indonesian",
-            name = "Bahasa Indonesia (Kemenag)",
-            language = "Indonesian",
-            languageCode = "id",
-            translator = "Kementerian Agama RI",
-            isPopular = true
-        ),
-        TranslationEdition(
-            id = "fr.hamidullah",
-            name = "Français (Hamidullah)",
-            language = "French",
-            languageCode = "fr",
-            translator = "Muhammad Hamidullah",
-            isPopular = true
-        ),
-        TranslationEdition(
-            id = "ms.basmeih",
-            name = "Bahasa Melayu (Basmeih)",
-            language = "Malay",
-            languageCode = "ms",
-            translator = "Abdullah Muhammad Basmeih",
-            isPopular = false
-        ),
-        TranslationEdition(
-            id = "bn.bengali",
-            name = "বাংলা অনুবাদ (মুহিউদ্দীন)",
-            language = "Bengali",
-            languageCode = "bn",
-            translator = "Muhiuddin Khan",
-            isPopular = true
+            isPopular = false,
+            countryOrRegion = "Pakistan & India"
         ),
         TranslationEdition(
             id = "hi.hindi",
@@ -328,7 +295,119 @@ object HadithData {
             language = "Hindi",
             languageCode = "hi",
             translator = "Muhammad Farooq Khan",
-            isPopular = true
+            isPopular = true,
+            countryOrRegion = "India"
+        ),
+        TranslationEdition(
+            id = "bn.bengali",
+            name = "বাংলা অনুবাদ (মুহিউদ্দীন)",
+            language = "Bengali",
+            languageCode = "bn",
+            translator = "Muhiuddin Khan",
+            isPopular = true,
+            countryOrRegion = "Bangladesh & India"
+        ),
+        TranslationEdition(
+            id = "ml.abdulhameed",
+            name = "മലയാളം (Abdul Hameed)",
+            language = "Malayalam",
+            languageCode = "ml",
+            translator = "Cheriyamundam Abdul Hameed",
+            isPopular = false,
+            countryOrRegion = "India (Kerala)"
+        ),
+        TranslationEdition(
+            id = "ta.tamil",
+            name = "தமிழ் (Jan Turst Foundation)",
+            language = "Tamil",
+            languageCode = "ta",
+            translator = "Jan Turst Foundation",
+            isPopular = false,
+            countryOrRegion = "India / Sri Lanka / SG"
+        ),
+        // Southeast Asia
+        TranslationEdition(
+            id = "id.indonesian",
+            name = "Bahasa Indonesia (Kemenag)",
+            language = "Indonesian",
+            languageCode = "id",
+            translator = "Kementerian Agama RI",
+            isPopular = true,
+            countryOrRegion = "Indonesia"
+        ),
+        TranslationEdition(
+            id = "ms.basmeih",
+            name = "Bahasa Melayu (Basmeih)",
+            language = "Malay",
+            languageCode = "ms",
+            translator = "Abdullah Muhammad Basmeih",
+            isPopular = true,
+            countryOrRegion = "Malaysia / Brunei / SG"
+        ),
+        TranslationEdition(
+            id = "th.thai",
+            name = "ภาษาไทย (King Fahd Complex)",
+            language = "Thai",
+            languageCode = "th",
+            translator = "King Fahd Complex",
+            isPopular = false,
+            countryOrRegion = "Thailand"
+        ),
+        // Turkey, Iran, Central Asia & Caucasus
+        TranslationEdition(
+            id = "tr.diyanet",
+            name = "Türkçe Meal (Diyanet)",
+            language = "Turkish",
+            languageCode = "tr",
+            translator = "Diyanet İşleri Başkanlığı",
+            isPopular = true,
+            countryOrRegion = "Turkey"
+        ),
+        TranslationEdition(
+            id = "fa.makarem",
+            name = "فارسی (مکارم شیرازی)",
+            language = "Persian (Farsi)",
+            languageCode = "fa",
+            translator = "Naser Makarem Shirazi",
+            isPopular = true,
+            countryOrRegion = "Iran & Afghanistan"
+        ),
+        TranslationEdition(
+            id = "ku.asan",
+            name = "کوردی (Burhan Amin)",
+            language = "Kurdish",
+            languageCode = "ku",
+            translator = "Burhan Muhammad-Amin",
+            isPopular = false,
+            countryOrRegion = "Kurdistan / Iraq"
+        ),
+        TranslationEdition(
+            id = "az.mammadaliyev",
+            name = "Azərbaycan (Məmmədəliyev)",
+            language = "Azerbaijani",
+            languageCode = "az",
+            translator = "Mammadaliyev & Bunyadov",
+            isPopular = false,
+            countryOrRegion = "Azerbaijan"
+        ),
+        TranslationEdition(
+            id = "uz.sodik",
+            name = "O'zbekcha (Muhammad Sodiq)",
+            language = "Uzbek",
+            languageCode = "uz",
+            translator = "Muhammad Sodik Muhammad Yusuf",
+            isPopular = false,
+            countryOrRegion = "Uzbekistan"
+        ),
+        // Europe & CIS
+        TranslationEdition(
+            id = "fr.hamidullah",
+            name = "Français (Hamidullah)",
+            language = "French",
+            languageCode = "fr",
+            translator = "Muhammad Hamidullah",
+            isPopular = true,
+            countryOrRegion = "France / North & West Africa"
         ),
         TranslationEdition(
             id = "de.bubenheim",
@@ -336,7 +415,8 @@ object HadithData {
             language = "German",
             languageCode = "de",
             translator = "A. S. F. Bubenheim & N. Elyas",
-            isPopular = false
+            isPopular = false,
+            countryOrRegion = "Germany / Austria / CH"
         ),
         TranslationEdition(
             id = "es.cortes",
@@ -344,7 +424,44 @@ object HadithData {
             language = "Spanish",
             languageCode = "es",
             translator = "Julio Cortés",
-            isPopular = false
+            isPopular = true,
+            countryOrRegion = "Spain & Latin America"
+        ),
+        TranslationEdition(
+            id = "it.piccardo",
+            name = "Italiano (Hamza Piccardo)",
+            language = "Italian",
+            languageCode = "it",
+            translator = "Hamza Roberto Piccardo",
+            isPopular = false,
+            countryOrRegion = "Italy"
+        ),
+        TranslationEdition(
+            id = "pt.elhayek",
+            name = "Português (Samir El-Hayek)",
+            language = "Portuguese",
+            languageCode = "pt",
+            translator = "Samir El-Hayek",
+            isPopular = false,
+            countryOrRegion = "Portugal & Brazil"
+        ),
+        TranslationEdition(
+            id = "nl.keyzer",
+            name = "Nederlands (Keyzer)",
+            language = "Dutch",
+            languageCode = "nl",
+            translator = "Salomo Keyzer",
+            isPopular = false,
+            countryOrRegion = "Netherlands & Belgium"
+        ),
+        TranslationEdition(
+            id = "sv.bernstrom",
+            name = "Svenska (Bernström)",
+            language = "Swedish",
+            languageCode = "sv",
+            translator = "Muhammad Knut Bernström",
+            isPopular = false,
+            countryOrRegion = "Sweden & Scandinavia"
         ),
         TranslationEdition(
             id = "ru.kuliev",
@@ -352,7 +469,82 @@ object HadithData {
             language = "Russian",
             languageCode = "ru",
             translator = "Elmir Kuliev",
-            isPopular = true
+            isPopular = true,
+            countryOrRegion = "Russia & Central Asia"
+        ),
+        TranslationEdition(
+            id = "bs.korkut",
+            name = "Bosanski (Besim Korkut)",
+            language = "Bosnian",
+            languageCode = "bs",
+            translator = "Besim Korkut",
+            isPopular = false,
+            countryOrRegion = "Bosnia & Herzegovina"
+        ),
+        TranslationEdition(
+            id = "sq.ahmeti",
+            name = "Shqip (Sherif Ahmeti)",
+            language = "Albanian",
+            languageCode = "sq",
+            translator = "Sherif Ahmeti",
+            isPopular = false,
+            countryOrRegion = "Albania & Kosovo"
+        ),
+        // Africa
+        TranslationEdition(
+            id = "sw.barwani",
+            name = "Kiswahili (Al-Barwani)",
+            language = "Swahili",
+            languageCode = "sw",
+            translator = "Ali Muhsin Al-Barwani",
+            isPopular = false,
+            countryOrRegion = "Kenya / Tanzania / Uganda"
+        ),
+        TranslationEdition(
+            id = "so.abduh",
+            name = "Soomaali (Mahmud Abduh)",
+            language = "Somali",
+            languageCode = "so",
+            translator = "Mahmud Muhammad Abduh",
+            isPopular = false,
+            countryOrRegion = "Somalia & Horn of Africa"
+        ),
+        TranslationEdition(
+            id = "ha.gummi",
+            name = "Hausa (Abubakar Gumi)",
+            language = "Hausa",
+            languageCode = "ha",
+            translator = "Abubakar Mahmud Gumi",
+            isPopular = false,
+            countryOrRegion = "Nigeria & Niger"
+        ),
+        // East Asia
+        TranslationEdition(
+            id = "zh.jian",
+            name = "简体中文 (Ma Jian)",
+            language = "Chinese",
+            languageCode = "zh",
+            translator = "Ma Jian",
+            isPopular = false,
+            countryOrRegion = "China / Taiwan / SG"
+        ),
+        TranslationEdition(
+            id = "ja.japanese",
+            name = "日本語 (Japanese)",
+            language = "Japanese",
+            languageCode = "ja",
+            translator = "Saeed Sato / Ryoichi Mita",
+            isPopular = false,
+            countryOrRegion = "Japan"
+        ),
+        TranslationEdition(
+            id = "ko.korean",
+            name = "한국어 (Korean)",
+            language = "Korean",
+            languageCode = "ko",
+            translator = "Korean Translation",
+            isPopular = false,
+            countryOrRegion = "South Korea"
         )
     )
 
@@ -361,45 +553,144 @@ object HadithData {
             id = "ar.alafasy",
             name = "Mishary Rashid Alafasy",
             style = "Murattal (Clear & Melodic)",
-            country = "Kuwait"
+            country = "Kuwait",
+            bitrate = 128,
+            badge = "Hafiz & Qari"
         ),
         ReciterInfo(
             id = "ar.abdurrahmaansudais",
             name = "Abdul Rahman Al-Sudais",
             style = "Imam of Masjid al-Haram",
-            country = "Saudi Arabia"
+            country = "Saudi Arabia",
+            bitrate = 64,
+            badge = "Imam Haramain"
         ),
         ReciterInfo(
             id = "ar.mahermuaiqly",
             name = "Maher Al-Muaiqly",
             style = "Imam of Masjid al-Haram",
-            country = "Saudi Arabia"
-        ),
-        ReciterInfo(
-            id = "ar.shaatree",
-            name = "Abu Bakr Al-Shatri",
-            style = "Deep & Emotive Murattal",
-            country = "Saudi Arabia"
+            country = "Saudi Arabia",
+            bitrate = 128,
+            badge = "Imam Haramain"
         ),
         ReciterInfo(
             id = "ar.saoodshuraym",
             name = "Sa'ud Al-Shuraim",
-            style = "Classic Haramain Style",
-            country = "Saudi Arabia"
+            style = "Classic Haramain Murattal",
+            country = "Saudi Arabia",
+            bitrate = 64,
+            badge = "Imam Haramain"
         ),
         ReciterInfo(
-            id = "ar.abdulbasitmurattal",
-            name = "Abdul Basit Abdul Samad",
-            style = "Legendary Golden Era Murattal",
-            country = "Egypt"
+            id = "ar.husary",
+            name = "Mahmoud Khalil Al-Husary",
+            style = "Murattal (Tajweed Reference)",
+            country = "Egypt",
+            bitrate = 128,
+            badge = "Grand Shaykh & Hafiz"
+        ),
+        ReciterInfo(
+            id = "ar.husarymujawwad",
+            name = "Mahmoud Al-Husary (Mujawwad)",
+            style = "Mujawwad (Slow & Resonant)",
+            country = "Egypt",
+            bitrate = 128,
+            badge = "Master Qari"
         ),
         ReciterInfo(
             id = "ar.minshawi",
             name = "Mohamed Siddiq Al-Minshawi",
-            style = "Spiritual & Reverent Tajweed",
-            country = "Egypt"
+            style = "Murattal (Deep & Reverent)",
+            country = "Egypt",
+            bitrate = 128,
+            badge = "Legendary Hafiz"
+        ),
+        ReciterInfo(
+            id = "ar.minshawimujawwad",
+            name = "Mohamed Al-Minshawi (Mujawwad)",
+            style = "Mujawwad (Classic Egyptian)",
+            country = "Egypt",
+            bitrate = 64,
+            badge = "Legendary Qari"
+        ),
+        ReciterInfo(
+            id = "ar.abdulbasitmurattal",
+            name = "Abdul Basit Abdul Samad",
+            style = "Murattal (Golden Era)",
+            country = "Egypt",
+            bitrate = 128,
+            badge = "Golden Voice Hafiz"
+        ),
+        ReciterInfo(
+            id = "ar.shaatree",
+            name = "Abu Bakr Al-Shatri",
+            style = "Murattal (Heartfelt & Calm)",
+            country = "Saudi Arabia",
+            bitrate = 128,
+            badge = "Hafiz & Qari"
+        ),
+        ReciterInfo(
+            id = "ar.hudhaify",
+            name = "Ali Al-Hudhaify",
+            style = "Murattal (Imam Masjid an-Nabawi)",
+            country = "Saudi Arabia",
+            bitrate = 128,
+            badge = "Imam Madinah"
+        ),
+        ReciterInfo(
+            id = "ar.muhammadayyoub",
+            name = "Muhammad Ayyoub",
+            style = "Murattal (Madinah Taraweeh)",
+            country = "Saudi Arabia",
+            bitrate = 128,
+            badge = "Imam & Hafiz"
+        ),
+        ReciterInfo(
+            id = "ar.ahmedajamy",
+            name = "Ahmed ibn Ali Al-Ajamy",
+            style = "Murattal (Emotional & Expressive)",
+            country = "Saudi Arabia",
+            bitrate = 128,
+            badge = "Hafiz & Qari"
+        ),
+        ReciterInfo(
+            id = "ar.muhammadjibreel",
+            name = "Muhammad Jibreel",
+            style = "Murattal (Warm & Inspiring)",
+            country = "Egypt",
+            bitrate = 128,
+            badge = "Hafiz & Qari"
+        ),
+        ReciterInfo(
+            id = "ar.hanirifai",
+            name = "Hani Ar-Rifai",
+            style = "Murattal (Soothing & Contemplative)",
+            country = "Saudi Arabia",
+            bitrate = 128,
+            badge = "Hafiz & Qari"
+        ),
+        ReciterInfo(
+            id = "ar.abdullahbasfar",
+            name = "Abdullah Basfar",
+            style = "Murattal (Measured Teaching)",
+            country = "Saudi Arabia",
+            bitrate = 64,
+            badge = "Hafiz & Teacher"
         )
     )
+
+    fun reciterAudioUrl(reciterId: String, globalAyahNumber: Int): String {
+        val cleanId = reciterId.ifBlank { "ar.alafasy" }
+        val bitrate = reciters.find { it.id == cleanId }?.bitrate ?: 128
+        return "https://cdn.islamic.network/quran/audio/$bitrate/$cleanId/$globalAyahNumber.mp3"
+    }
+
+    fun reciterFallbackAudioUrl(reciterId: String, globalAyahNumber: Int): String {
+        val cleanId = reciterId.ifBlank { "ar.alafasy" }
+        val primary = reciters.find { it.id == cleanId }?.bitrate ?: 128
+        val fallback = if (primary == 128) 64 else 128
+        return "https://cdn.islamic.network/quran/audio/$fallback/$cleanId/$globalAyahNumber.mp3"
+    }
 
     val donationPlans: List<DonationPlan> = listOf(
         DonationPlan(

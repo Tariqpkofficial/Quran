@@ -22,13 +22,19 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CompassCalibration
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
@@ -70,6 +76,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.calendar.HijriCalendarHelper
 import com.example.data.model.DuaItem
+import com.example.ui.components.EasyScreenTopBar
 import com.example.ui.components.LocationPickerDialog
 import com.example.ui.components.PrayerTimesCard
 import com.example.ui.components.QiblaCompassView
@@ -155,13 +162,24 @@ fun PrayerDuaScreen(
         }
     }
 
-    LazyColumn(
-        modifier = modifier
-            .fillMaxSize()
-            .testTag("prayer_dua_screen")
-    ) {
-        // Tab Row: Prayers & Qibla vs Duas
-        item {
+    Column(modifier = modifier.fillMaxSize()) {
+        EasyScreenTopBar(
+            title = if (selectedTab == 0) "Prayers & Qibla" else "Quranic Duas",
+            subtitle = appPreferences.selectedCityName,
+            onOpenEasyControls = { viewModel.setQuickManageVisible(true) },
+            easyControlsTestTag = "prayer_easy_controls_button"
+        )
+
+        LazyColumn(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .widthIn(max = 840.dp)
+                .align(Alignment.CenterHorizontally)
+                .testTag("prayer_dua_screen")
+        ) {
+            // Tab Row: Prayers & Qibla vs Duas
+            item {
             TabRow(
                 selectedTabIndex = selectedTab,
                 containerColor = Color.Transparent,
@@ -237,6 +255,80 @@ fun PrayerDuaScreen(
                             )
                         }
                     }
+                }
+            }
+
+            // 1-Tap Prayer Controls
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    FilterChip(
+                        selected = appPreferences.adhanNotificationsEnabled,
+                        onClick = {
+                            viewModel.updateAppPreferences {
+                                copy(adhanNotificationsEnabled = !adhanNotificationsEnabled)
+                            }
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Filled.NotificationsActive,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        },
+                        label = {
+                            Text(
+                                if (appPreferences.adhanNotificationsEnabled) "Adhan Alerts: On" else "Adhan Alerts: Off",
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        },
+                        modifier = Modifier.testTag("prayer_adhan_toggle_chip")
+                    )
+
+                    FilterChip(
+                        selected = false,
+                        onClick = { viewModel.navigateTo(ScreenDestination.WORSHIP_TRACKER) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Filled.Checklist,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        },
+                        label = {
+                            Text("Log Today's Salah →", style = MaterialTheme.typography.labelSmall)
+                        },
+                        modifier = Modifier.testTag("prayer_log_salah_chip")
+                    )
+
+                    FilterChip(
+                        selected = appPreferences.use24HourFormat,
+                        onClick = {
+                            viewModel.updateAppPreferences {
+                                copy(use24HourFormat = !use24HourFormat)
+                            }
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Filled.AccessTime,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        },
+                        label = {
+                            Text(
+                                if (appPreferences.use24HourFormat) "24h Clock" else "12h Clock",
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        },
+                        modifier = Modifier.testTag("prayer_clock_format_chip")
+                    )
                 }
             }
 
@@ -356,13 +448,41 @@ fun PrayerDuaScreen(
                 }
             }
 
+            if (selectedCategory != "All" || duaSearchQuery.isNotBlank()) {
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 2.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Showing ${filteredDuas.size} of ${duas.size} Duas",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        OutlinedButton(
+                            onClick = {
+                                duaSearchQuery = ""
+                                viewModel.setDuaCategory("All")
+                            },
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.testTag("dua_show_all_button")
+                        ) {
+                            Text("Show All Duas", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            }
+
             if (filteredDuas.isEmpty()) {
                 item {
-                    Box(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(32.dp),
-                        contentAlignment = Alignment.Center
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
                             text = if (selectedCategory == "Favorites") {
@@ -374,6 +494,16 @@ fun PrayerDuaScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
                         )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        OutlinedButton(
+                            onClick = {
+                                duaSearchQuery = ""
+                                viewModel.setDuaCategory("All")
+                            },
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("Show All Duas")
+                        }
                     }
                 }
             } else {
@@ -404,6 +534,7 @@ fun PrayerDuaScreen(
 
         item {
             Spacer(modifier = Modifier.height(80.dp))
+        }
         }
     }
 

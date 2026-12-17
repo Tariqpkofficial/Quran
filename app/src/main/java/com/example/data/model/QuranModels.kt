@@ -166,14 +166,17 @@ data class TranslationEdition(
     val language: String,
     val languageCode: String,
     val translator: String,
-    val isPopular: Boolean = false
+    val isPopular: Boolean = false,
+    val countryOrRegion: String = "Global"
 )
 
 data class ReciterInfo(
     val id: String,
     val name: String,
     val style: String,
-    val country: String
+    val country: String,
+    val bitrate: Int = 128,
+    val badge: String = "Hafiz & Qari"
 )
 
 data class ReportTicket(

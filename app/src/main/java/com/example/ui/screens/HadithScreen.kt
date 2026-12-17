@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -31,7 +32,9 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Verified
@@ -43,6 +46,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -67,6 +71,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.HadithItem
+import com.example.ui.components.EasyControlsIconAction
 import com.example.ui.theme.AmiriFontFamily
 import com.example.ui.viewmodel.QuranViewModel
 
@@ -87,6 +92,12 @@ fun HadithScreen(
     val bookmarks by viewModel.hadithBookmarks.collectAsState()
 
     var showOnlyBookmarked by remember { mutableStateOf(false) }
+    var comfortLargeText by remember { mutableStateOf(false) }
+
+    val hasActiveFilters = selectedCollection != "All Collections" ||
+        selectedTopic != "All Topics" ||
+        searchQuery.isNotBlank() ||
+        showOnlyBookmarked
 
     // Filter hadiths
     val filteredHadiths = allHadiths.filter { hadith ->
@@ -149,6 +160,16 @@ fun HadithScreen(
             },
             actions = {
                 IconButton(
+                    onClick = { comfortLargeText = !comfortLargeText },
+                    modifier = Modifier.testTag("hadith_large_text_toggle")
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.FormatSize,
+                        contentDescription = if (comfortLargeText) "Switch to Standard Text" else "Switch to Large Text",
+                        tint = if (comfortLargeText) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                IconButton(
                     onClick = { showOnlyBookmarked = !showOnlyBookmarked },
                     modifier = Modifier.testTag("hadith_toggle_bookmark_filter")
                 ) {
@@ -158,11 +179,23 @@ fun HadithScreen(
                         tint = if (showOnlyBookmarked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                EasyControlsIconAction(
+                    onClick = { viewModel.setQuickManageVisible(true) },
+                    testTag = "hadith_easy_controls_button"
+                )
             },
             colors = TopAppBarDefaults.topAppBarColors(
                 containerColor = MaterialTheme.colorScheme.surface
             )
         )
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .widthIn(max = 900.dp)
+                .align(Alignment.CenterHorizontally)
+        ) {
 
         // Search Bar
         OutlinedTextField(
@@ -254,6 +287,54 @@ fun HadithScreen(
 
         Spacer(modifier = Modifier.height(4.dp))
 
+        // Quick comfort bar: Large Text & Reset Filters
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            FilterChip(
+                selected = comfortLargeText,
+                onClick = { comfortLargeText = !comfortLargeText },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Filled.FormatSize,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                },
+                label = {
+                    Text(
+                        if (comfortLargeText) "Large Text: On" else "Large Text",
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                },
+                modifier = Modifier.testTag("hadith_large_text_chip")
+            )
+            if (hasActiveFilters) {
+                FilterChip(
+                    selected = false,
+                    onClick = {
+                        viewModel.setHadithCollection("All Collections")
+                        viewModel.setHadithTopic("All Topics")
+                        viewModel.setHadithSearchQuery("")
+                        showOnlyBookmarked = false
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Filled.Refresh,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    },
+                    label = { Text("Reset Filters", style = MaterialTheme.typography.labelSmall) },
+                    modifier = Modifier.testTag("hadith_reset_filters_chip")
+                )
+            }
+        }
+
         // Results List
         if (filteredHadiths.isEmpty()) {
             Box(
@@ -276,6 +357,20 @@ fun HadithScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
                     )
+                    if (hasActiveFilters) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        OutlinedButton(
+                            onClick = {
+                                viewModel.setHadithCollection("All Collections")
+                                viewModel.setHadithTopic("All Topics")
+                                viewModel.setHadithSearchQuery("")
+                                showOnlyBookmarked = false
+                            },
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("Reset All Filters")
+                        }
+                    }
                 }
             }
         } else {
@@ -299,6 +394,7 @@ fun HadithScreen(
                     HadithCard(
                         hadith = hadith,
                         isBookmarked = isBookmarked,
+                        comfortLargeText = comfortLargeText,
                         onBookmarkToggle = { viewModel.toggleHadithBookmark(hadith.id) },
                         onCopy = {
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -327,6 +423,7 @@ fun HadithScreen(
                 }
             }
         }
+        }
     }
 }
 
@@ -334,6 +431,7 @@ fun HadithScreen(
 fun HadithCard(
     hadith: HadithItem,
     isBookmarked: Boolean,
+    comfortLargeText: Boolean = false,
     onBookmarkToggle: () -> Unit,
     onCopy: () -> Unit,
     onShare: () -> Unit,
@@ -420,8 +518,8 @@ fun HadithCard(
             Text(
                 text = hadith.arabicText,
                 style = MaterialTheme.typography.bodyLarge.copy(
-                    fontSize = 24.sp,
-                    lineHeight = 40.sp,
+                    fontSize = if (comfortLargeText) 28.sp else 24.sp,
+                    lineHeight = if (comfortLargeText) 46.sp else 40.sp,
                     fontFamily = AmiriFontFamily
                 ),
                 fontWeight = FontWeight.SemiBold,
@@ -449,7 +547,10 @@ fun HadithCard(
             // English Translation
             Text(
                 text = "\"${hadith.englishTranslation}\"",
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, lineHeight = 22.sp),
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontSize = if (comfortLargeText) 18.sp else 15.sp,
+                    lineHeight = if (comfortLargeText) 26.sp else 22.sp
+                ),
                 color = MaterialTheme.colorScheme.onSurface
             )
 
@@ -458,7 +559,10 @@ fun HadithCard(
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = hadith.urduTranslation,
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 20.sp),
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontSize = if (comfortLargeText) 16.sp else 13.sp,
+                        lineHeight = if (comfortLargeText) 24.sp else 20.sp
+                    ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Right,
                     modifier = Modifier.fillMaxWidth()

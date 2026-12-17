@@ -53,8 +53,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.components.EasyControlsIconAction
 import com.example.ui.viewmodel.QuranViewModel
 import com.example.ui.viewmodel.ScreenDestination
 import java.text.NumberFormat
@@ -148,16 +150,38 @@ fun ZakatScreen(
                 ) {
                     Icon(Icons.Filled.Refresh, contentDescription = "Reset", tint = MaterialTheme.colorScheme.primary)
                 }
+                EasyControlsIconAction(
+                    onClick = { viewModel.setQuickManageVisible(true) },
+                    testTag = "zakat_easy_controls_button"
+                )
             }
         }
 
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .weight(1f)
+                .fillMaxWidth()
+                .widthIn(max = 840.dp)
+                .align(Alignment.CenterHorizontally)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // 3 Easy Steps Helper Banner
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "3 Easy Steps: 1) Pick your currency & Nisab  •  2) Enter Gold, Silver, Cash & Debts  •  3) See 2.5% Zakat instantly above.",
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(12.dp)
+                )
+            }
+
             // Currency & Nisab Standard Selector
             Column {
                 Text(
@@ -434,13 +458,42 @@ fun ZakatScreen(
             OutlinedTextField(
                 value = if (cash == "0") "" else cash,
                 onValueChange = { viewModel.updateZakatInputs(cash = it.ifBlank { "0" }) },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("zakat_cash_input"),
                 label = { Text("Cash in Hand & Bank Accounts ($currency)") },
                 leadingIcon = { Icon(Icons.Filled.AccountBalance, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp)
             )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(100, 500, 1000, 5000).forEach { delta ->
+                    FilterChip(
+                        selected = false,
+                        onClick = {
+                            val currentVal = cash.toDoubleOrNull() ?: 0.0
+                            val updated = currentVal + delta
+                            val formatted = if (updated % 1.0 == 0.0) updated.toLong().toString() else updated.toString()
+                            viewModel.updateZakatInputs(cash = formatted)
+                        },
+                        label = { Text("+$delta", style = MaterialTheme.typography.labelSmall) },
+                        modifier = Modifier.testTag("zakat_cash_plus_$delta")
+                    )
+                }
+                FilterChip(
+                    selected = false,
+                    onClick = { viewModel.updateZakatInputs(cash = "0") },
+                    label = { Text("Clear Cash", style = MaterialTheme.typography.labelSmall) },
+                    modifier = Modifier.testTag("zakat_cash_clear")
+                )
+            }
 
             OutlinedTextField(
                 value = if (investments == "0") "" else investments,

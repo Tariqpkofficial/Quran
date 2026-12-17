@@ -1,0 +1,6 @@
+{
+  "name": "Quran",
+  "description": "Comprehensive Holy Quran app featuring full Surahs, translations, audio recitation, Tasbih counter, prayer times, Duas, and Firebase cloud sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
